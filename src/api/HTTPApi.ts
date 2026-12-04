@@ -9,7 +9,8 @@ const anonymousClientIdPaths = new Set([
 	"/auth/refresh",
 	"/auth/login",
 	"/auth/guest",
-	"/user/verify/email"
+	"/user/verify/email",
+	"/auth/register",
 ]);
 
 let apiErrorReporter: ((message: string) => void) | null = null;
