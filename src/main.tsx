@@ -334,7 +334,7 @@ const NotiDataProvider = ({ children }: { children: ReactNode }) => {
 	useEffect(() => {
 		const intervalId = window.setInterval(() => {
 			void refreshNotifications();
-		}, 5000);
+		}, 30000);
 
 		return () => window.clearInterval(intervalId);
 	}, []);

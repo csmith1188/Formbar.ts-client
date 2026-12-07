@@ -282,17 +282,6 @@ export default function SettingsMenu() {
 						</Title>
 					</>
 				)}
-					extra={(
-						<Text
-							type="secondary"
-							style={{ marginBottom: 10, fontSize: 16 }}
-						>
-							{!isMobile && `Class Code:`}
-							<Text code style={{ fontSize: 16 }}>
-								{classData?.key}
-							</Text>
-						</Text>
-					)}
 				>
 					<Flex gap={30} align="center">
 						<Flex vertical gap={20} style={{height:"100%", width: '100%'}}>
@@ -627,6 +616,15 @@ export default function SettingsMenu() {
 										style={{ fontSize: 16 }}
 									>
 										Scan to join class
+									</Text>
+									<Text
+										type="secondary"
+										style={{ textAlign: 'center', fontSize: 16 }}
+									>
+										<>{!isMobile && `Or join with:`}</>
+										<Text code style={{ fontSize: 18 }}>
+											{classData?.key}
+										</Text>
 									</Text>
 								</Flex>
 							</Card>
