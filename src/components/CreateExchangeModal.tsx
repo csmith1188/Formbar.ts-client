@@ -230,8 +230,8 @@ export default function CreateExchangeModal({
 		}
 		const hasOffer = Object.values(offer).some((quantity) => quantity > 0);
 		const hasRequest = Object.values(request).some((quantity) => quantity > 0);
-		if (!hasOffer || !hasRequest) {
-			setError("Select at least one item to offer and one item to request.");
+		if (!hasOffer && !hasRequest) {
+			setError("Select at least one item to offer or one item to request.");
 			return;
 		}
 

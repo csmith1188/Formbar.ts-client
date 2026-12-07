@@ -21,7 +21,12 @@ import PollModal from "@components/PollModal";
 import { isMobile } from "@/main";
 import { useNavigate } from "react-router-dom";
 import TimerPage from "@components/ControlPanel/TimerPage";
-import { formatTime, toEpochMs } from "@utils/GlobalFunctions";
+import {
+	createThrottledRefresh,
+	formatTime,
+	toEpochMs,
+	USER_REFRESH_INTERVAL_MS,
+} from "@utils/GlobalFunctions";
 import { clearCurrentPoll, endPoll } from "@api/classApi";
 import { clearTimer, pauseTimer, resumeTimer } from "@api/timerApi";
 
@@ -249,10 +254,12 @@ export default function ControlPanel() {
 		}
 	}, [currentMenu, visibleMenuItems]);
 
-	useEffect(() => {
-		if (!socket) return; // Don't set up listener if socket isn't ready
-
-		function classUpdate(newClassData: ClassData) {
+	// The server sends a class update to the whole class for each poll response.
+	// Fetching the user for every one of them would spend the teacher's request
+	// limit, so the fetch is throttled. The throttle is kept outside the effect
+	// below because that effect re-runs whenever a sound player changes.
+	const [refreshUserData] = useState(() =>
+		createThrottledRefresh(() => {
 			getMe()
 				.then((response) => {
 					const { data } = response;
@@ -270,6 +277,16 @@ export default function ControlPanel() {
 						level: "error",
 					});
 				});
+		}, USER_REFRESH_INTERVAL_MS),
+	);
+
+	useEffect(() => refreshUserData.cancel, [refreshUserData]);
+
+	useEffect(() => {
+		if (!socket) return; // Don't set up listener if socket isn't ready
+
+		function classUpdate(newClassData: ClassData) {
+			refreshUserData.request();
 
 			setClassData(newClassData);
 
@@ -358,6 +375,7 @@ export default function ControlPanel() {
 	}, [
 		socket,
 		setClassData,
+		refreshUserData,
 		playTUTD,
 		playHelp,
 		playBreak,
