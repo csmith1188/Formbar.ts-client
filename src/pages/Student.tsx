@@ -9,7 +9,11 @@ import PollButton from "@components/PollButton";
 import Log from "@utils/debugLogger";
 import StudentMenu from "@components/StudentMenu";
 import { useNavigate } from "react-router-dom";
-import { toEpochMs } from "@utils/GlobalFunctions";
+import {
+	createThrottledRefresh,
+	toEpochMs,
+	USER_REFRESH_INTERVAL_MS,
+} from "@utils/GlobalFunctions";
 import { getMe } from "@api/userApi";
 import { endBreak, submitPollResponse } from "@api/classApi";
 import { currentUserHasScope } from "@utils/scopeUtils";
@@ -117,10 +121,11 @@ export default function Student() {
 		if (initialUserData.activeClass === null) navigate("/classes");
 	}, [initialUserData]);
 
-	useEffect(() => {
-		if (!socket) return; // Don't set up listener if socket isn't ready
-
-		function classUpdate(classData: any) {
+	// The server sends a class update to every student for each poll response.
+	// Fetching the user for every one of them would spend each student's request
+	// limit, so the fetch is throttled and class data is applied right away.
+	const [refreshUserData] = useState(() =>
+		createThrottledRefresh(() => {
 			getMe()
 				.then((response) => {
 					const { data } = response;
@@ -130,34 +135,6 @@ export default function Student() {
 						level: "info",
 					});
 					setUserData(data);
-
-					Log({ message: "Poll data", data: classData.poll });
-					Log({
-						message: "Last poll data ref",
-						data: lastPollDataRef.current,
-					});
-					if (
-						Object.hasOwn(classData, "poll") &&
-						currentUserHasScope(userData, "class.poll.read")
-					) {
-						if (
-							classData.poll.startTime !==
-							lastPollDataRef.current?.startTime
-						) {
-							setLastAnswer(null);
-							setTextResponse("");
-							setSelectedResponses([]);
-						}
-					}
-
-					setClassData(classData);
-					lastPollDataRef.current = classData.poll;
-					// setLastPollData(classData.poll);
-					Log({
-						message: "Class Update received.",
-						data: classData,
-						level: "info",
-					});
 				})
 				.catch((err) => {
 					Log({
@@ -166,6 +143,44 @@ export default function Student() {
 						level: "error",
 					});
 				});
+		}, USER_REFRESH_INTERVAL_MS),
+	);
+
+	useEffect(() => refreshUserData.cancel, [refreshUserData]);
+
+	useEffect(() => {
+		if (!socket) return; // Don't set up listener if socket isn't ready
+
+		function classUpdate(classData: any) {
+			Log({ message: "Poll data", data: classData.poll });
+			Log({
+				message: "Last poll data ref",
+				data: lastPollDataRef.current,
+			});
+			if (
+				Object.hasOwn(classData, "poll") &&
+				currentUserHasScope(userData, "class.poll.read")
+			) {
+				if (
+					classData.poll.startTime !==
+					lastPollDataRef.current?.startTime
+				) {
+					setLastAnswer(null);
+					setTextResponse("");
+					setSelectedResponses([]);
+				}
+			}
+
+			setClassData(classData);
+			lastPollDataRef.current = classData.poll;
+			// setLastPollData(classData.poll);
+			Log({
+				message: "Class Update received.",
+				data: classData,
+				level: "info",
+			});
+
+			refreshUserData.request();
 
 			// setAnswerState(classData.poll.responses);
 		}
@@ -176,7 +191,7 @@ export default function Student() {
 		return () => {
 			socket.off("classUpdate", classUpdate);
 		};
-	}, [socket, setClassData]);
+	}, [socket, setClassData, refreshUserData]);
 
 	useEffect(() => {
 		if (!userData) return;

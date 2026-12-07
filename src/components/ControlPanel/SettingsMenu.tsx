@@ -112,11 +112,16 @@ export default function SettingsMenu() {
 		{ name: string; url: string }[]
 	>([]);
 
+	// The links and banned users are loaded per class. The effects below depend
+	// on the class id instead of the classData object, which is replaced for
+	// every class update and would otherwise refetch them each time.
+	const classId = classData?.id;
+
 	useEffect(() => {
-		if (!classData) return;
+		if (!classId) return;
 
 		if (canManageLinks) {
-			getAllClassLinks(classData.id)
+			getAllClassLinks(classId)
 				.then((links) => {
 					setClassLinks(links);
 				})
@@ -128,7 +133,7 @@ export default function SettingsMenu() {
 					});
 				});
 		}
-	}, [classData]);
+	}, [classId, canManageLinks]);
 
 	useEffect(() => {
 		setDefaultRoleId(classData?.settings?.defaultRoleId ?? undefined);
@@ -162,12 +167,12 @@ export default function SettingsMenu() {
 	
 
 	useEffect(() => {
-		if (!classData || !canManageUsers) {
+		if (!classId || !canManageUsers) {
 			setBannedStudents([]);
 			return;
 		}
 
-		getBannedClassStudents(classData.id)
+		getBannedClassStudents(classId)
 			.then((response: any) => {
 				const bannedList = response?.data.banned;
 						
@@ -181,7 +186,7 @@ export default function SettingsMenu() {
 					level: "error",
 				});
 			});
-	}, [classData, canManageUsers]);
+	}, [classId, canManageUsers]);
 
 	function tryAddLink() {
 		if (!canManageLinks) {

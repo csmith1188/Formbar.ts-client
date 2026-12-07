@@ -1,3 +1,47 @@
+/**
+ * Minimum time between two refreshes of the current user that are caused by
+ * class updates. The server sends a class update to the whole class for every
+ * poll response, and each refresh is an HTTP request that counts against the
+ * user's rate limit.
+ */
+export const USER_REFRESH_INTERVAL_MS = 3_000;
+
+/**
+ * Limits how often a refresh runs. The first request after a quiet period runs
+ * right away. Requests that arrive while the interval is still running are
+ * merged into one run when it ends, so the newest state is still fetched.
+ */
+export function createThrottledRefresh(
+	refresh: () => void,
+	intervalMs: number,
+) {
+	let lastRunAt = 0;
+	let timeoutId: number | undefined;
+
+	function run() {
+		timeoutId = undefined;
+		lastRunAt = Date.now();
+		refresh();
+	}
+
+	return {
+		request() {
+			if (timeoutId !== undefined) return;
+
+			const waitMs = lastRunAt + intervalMs - Date.now();
+			if (waitMs <= 0) {
+				run();
+			} else {
+				timeoutId = window.setTimeout(run, waitMs);
+			}
+		},
+		cancel() {
+			window.clearTimeout(timeoutId);
+			timeoutId = undefined;
+		},
+	};
+}
+
 export function toEpochMs(value: unknown): number | null {
 	if (typeof value === "number" && Number.isFinite(value)) {
 		return value < 1_000_000_000_000 ? value * 1000 : value;

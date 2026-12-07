@@ -261,13 +261,21 @@ export default function PollsMenu({
 		setOpenModalId(null);
 	}
 
+	// The previous polls and saved templates only change when a poll starts,
+	// ends or is cleared. The effect depends on those values instead of the
+	// classData object, which is replaced for every student response and would
+	// otherwise refetch both lists each time.
+	const classId = classData?.id;
+	const pollStatus = classData?.poll?.status;
+	const pollStartTime = classData?.poll?.startTime;
+
 	useEffect(() => {
-		if (!classData || !canSeePolls) return;
+		if (!classId || !canSeePolls) return;
 
 		setIsPreviousPollsLoading(true);
 		const offset = (currentPage - 1) * pageSize;
 
-		getPolls(classData.id, pageSize, offset)
+		getPolls(classId, pageSize, offset)
 			.then((data) => {
 				if (data.success) {
 					const pollsData = Array.isArray(data.data?.polls)
@@ -287,7 +295,7 @@ export default function PollsMenu({
 				setIsPreviousPollsLoading(false);
 			});
 
-		getClassPollTemplates(classData.id)
+		getClassPollTemplates(classId)
 			.then((data) => {
 				if (data.success) {
 					const pollsData = Array.isArray(data.data?.polls)
@@ -298,7 +306,14 @@ export default function PollsMenu({
 					setSavedClassPolls(pollsData);
 				}
 			})
-	}, [classData, currentPage, pageSize]);
+	}, [
+		classId,
+		pollStatus,
+		pollStartTime,
+		canSeePolls,
+		currentPage,
+		pageSize,
+	]);
 
 	return (
 		<>
