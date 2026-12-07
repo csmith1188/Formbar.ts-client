@@ -354,7 +354,7 @@ export function ExchangeDetails({
 						? "Accept"
 						: pinAction === "reject"
 							? "Reject"
-							: "Cancel"
+							: "Cancel Exchange"
 				}
 				okButtonProps={{
 					danger: pinAction !== "accept",
